@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Forex_Calculator — Osservatorio Cambi &amp; Statistiche Mensili</title>
+  <meta name="description" content="Calcolatore cambi multivaluta, matrice cross-rate, serie storica mensile dal 1999 e analisi statistica per USD/BRL, EUR/BRL, EUR/USD.">
+  <meta name="theme-color" content="#047857">
+
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.json">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.0/css/flag-icons.min.css">
+  <link rel="stylesheet" href="./css/styles.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Masthead & Live Ticker -->
+    <header class="masthead">
+      <div class="masthead-top">
+        <div class="brand">
+          <img src="./assets/favicon.svg" alt="Forex_Calculator Logo" class="brand-mark" width="38" height="38">
+          <div class="brand-copy">
+            <h1 class="brand-title">Forex_Calculator</h1>
+            <p class="brand-subtitle" data-i18n="brand_subtitle">Osservatorio Cambi Live &amp; Serie Storica Mensile 1999–Oggi</p>
+          </div>
+        </div>
+
+        <div class="masthead-actions">
+          <!-- Multilingual 4-flag switcher -->
+          <div class="lang-switcher" role="group" aria-label="Language selector">
+            <button type="button" class="lang-btn active" data-lang="it" title="Italiano"><span class="fi fi-it"></span><span>IT</span></button>
+            <button type="button" class="lang-btn" data-lang="en" title="English"><span class="fi fi-gb"></span><span>EN</span></button>
+            <button type="button" class="lang-btn" data-lang="fr" title="Français"><span class="fi fi-fr"></span><span>FR</span></button>
+            <button type="button" class="lang-btn" data-lang="pt" title="Português (Brasil)"><span class="fi fi-br"></span><span>PT</span></button>
+          </div>
+
+          <div class="live-status" id="liveStatusPill" title="Stato sorgente cambi">
+            <span class="status-dot" id="liveStatusDot"></span>
+            <div class="status-meta">
+              <span class="status-source" id="liveStatusText" data-i18n="status_init">Inizializzazione...</span>
+              <span class="status-time" id="liveTimestamp">— <span id="refreshCountdown"></span></span>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="btnRefresh" data-i18n-title="btn_refresh_title" title="Aggiorna cambi ora">
+            <i data-lucide="refresh-cw"></i>
+            <span data-i18n="btn_refresh">Aggiorna</span>
+          </button>
+
+          <!-- Role / Admin Auth Controls -->
+          <button type="button" class="btn btn-secondary admin-pill" id="btnAdminAuth" title="Accesso Area Admin">
+            <i data-lucide="shield"></i>
+            <span id="roleBadgeLabel">User · Admin</span>
+          </button>
+          <button type="button" class="btn btn-danger-outline btn-sm" id="btnAdminLogout" hidden data-i18n-title="role_logout_title" title="Esci dalla modalità Admin">
+            <i data-lucide="log-out"></i>
+            <span data-i18n="role_logout">Esci</span>
+          </button>
+
+          <button type="button" class="btn btn-icon" id="btnTheme" data-i18n-title="btn_theme_title" title="Cambia tema chiaro/scuro" aria-label="Cambia tema">
+            <i data-lucide="moon"></i>
+          </button>
+
+          <button type="button" class="btn btn-icon" id="btnSettings" hidden data-i18n-title="btn_settings_title" title="Impostazioni e API Key" aria-label="Impostazioni">
+            <i data-lucide="sliders-horizontal"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Triad Live Ticker Strip -->
+      <div class="ticker-strip" aria-label="Quotazioni chiave della triade">
+        <button type="button" class="ticker-item" data-jump-pair="USD/BRL" title="USD/BRL">
+          <div class="ticker-pair">
+            <span class="fi fi-us"></span>
+            <span class="fi fi-br"></span>
+            <span class="pair-code">USD / BRL</span>
+          </div>
+          <div class="ticker-values">
+            <span class="ticker-rate mono" id="tickerUsdBrl">—</span>
+            <span class="ticker-delta mono" id="tickerUsdBrlMom">MoM —</span>
+            <span class="ticker-delta mono" id="tickerUsdBrlYtd">YTD —</span>
+          </div>
+        </button>
+
+        <button type="button" class="ticker-item" data-jump-pair="EUR/BRL" title="EUR/BRL">
+          <div class="ticker-pair">
+            <span class="fi fi-eu"></span>
+            <span class="fi fi-br"></span>
+            <span class="pair-code">EUR / BRL</span>
+          </div>
+          <div class="ticker-values">
+            <span class="ticker-rate mono" id="tickerEurBrl">—</span>
+            <span class="ticker-delta mono" id="tickerEurBrlMom">MoM —</span>
+            <span class="ticker-delta mono" id="tickerEurBrlYtd">YTD —</span>
+          </div>
+        </button>
+
+        <button type="button" class="ticker-item" data-jump-pair="EUR/USD" title="EUR/USD">
+          <div class="ticker-pair">
+            <span class="fi fi-eu"></span>
+            <span class="fi fi-us"></span>
+            <span class="pair-code">EUR / USD</span>
+          </div>
+          <div class="ticker-values">
+            <span class="ticker-rate mono" id="tickerEurUsd">—</span>
+            <span class="ticker-delta mono" id="tickerEurUsdMom">MoM —</span>
+            <span class="ticker-delta mono" id="tickerEurUsdYtd">YTD —</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Navigation Tabs with Admin Eye Visibility Toggles -->
+      <nav class="tab-bar" role="tablist" aria-label="Sezioni principali">
+        <div class="tab-item-wrap" data-tab-wrap="calculator">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-calculator" id="tab-calculator" data-tab="calculator">
+            <i data-lucide="calculator"></i>
+            <span data-i18n="tab_calculator">Calcolatore</span>
+          </button>
+          <button type="button" class="tab-eye-btn eye-visible" data-eye-tab="calculator" hidden title="Visibile agli User">
+            <i data-lucide="eye"></i>
+          </button>
+        </div>
+
+        <div class="tab-item-wrap" data-tab-wrap="rates">
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-rates" id="tab-rates" data-tab="rates">
+            <i data-lucide="grid-3x3"></i>
+            <span data-i18n="tab_rates">Tassi &amp; Matrice</span>
+          </button>
+          <button type="button" class="tab-eye-btn eye-visible" data-eye-tab="rates" hidden title="Visibile agli User">
+            <i data-lucide="eye"></i>
+          </button>
+        </div>
+
+        <div class="tab-item-wrap" data-tab-wrap="history">
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-history" id="tab-history" data-tab="history">
+            <i data-lucide="table-2"></i>
+            <span data-i18n="tab_history">Storico Mensile</span>
+          </button>
+          <button type="button" class="tab-eye-btn eye-visible" data-eye-tab="history" hidden title="Visibile agli User">
+            <i data-lucide="eye"></i>
+          </button>
+        </div>
+
+        <div class="tab-item-wrap" data-tab-wrap="charts">
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-charts" id="tab-charts" data-tab="charts">
+            <i data-lucide="line-chart"></i>
+            <span data-i18n="tab_charts">Grafici &amp; Statistiche</span>
+          </button>
+          <button type="button" class="tab-eye-btn eye-visible" data-eye-tab="charts" hidden title="Visibile agli User">
+            <i data-lucide="eye"></i>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <section id="panel-calculator" class="tab-panel active" role="tabpanel" aria-labelledby="tab-calculator"></section>
+      <section id="panel-rates" class="tab-panel" role="tabpanel" aria-labelledby="tab-rates" hidden></section>
+      <section id="panel-history" class="tab-panel" role="tabpanel" aria-labelledby="tab-history" hidden></section>
+      <section id="panel-charts" class="tab-panel" role="tabpanel" aria-labelledby="tab-charts" hidden></section>
+    </main>
+
+    <footer class="app-footer">
+      <span data-i18n="footer_main">Forex_Calculator · Base storica da FOREX Calculator.xlsm (1999–2025) + aggiornamento live &amp; backfill BCE 2026+</span>
+      <span class="footer-note" data-i18n="footer_note">I dati salvati manualmente restano nel browser locale (localStorage).</span>
+    </footer>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div class="modal-backdrop" id="modalAdminLogin" hidden role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="modal-header">
+        <h2 id="adminModalTitle" data-i18n="admin_modal_title">Accesso Area Admin</h2>
+        <button type="button" class="btn-close" id="btnCloseAdminModal" aria-label="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="adminLoginForm">
+        <div class="modal-body">
+          <p class="form-help" style="margin-top:0; margin-bottom:14px;" data-i18n="admin_hint">La vista User è sempre accessibile senza credenziali. L'Admin può mostrare o nascondere le pagine dal menu.</p>
+          <div class="form-group">
+            <label for="adminUserInput" data-i18n="admin_user_label">ID Utente</label>
+            <input type="text" id="adminUserInput" class="form-control mono" placeholder="admin" autocomplete="username" required>
+          </div>
+          <div class="form-group" style="margin-bottom:6px;">
+            <label for="adminPassInput" data-i18n="admin_pass_label">Password</label>
+            <input type="password" id="adminPassInput" class="form-control mono" placeholder="•••••••" autocomplete="current-password" required>
+          </div>
+          <div id="adminLoginError" class="inline-status err" hidden data-i18n="admin_login_err">Credenziali non valide. Verifica ID e Password.</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btnCancelAdminModal" data-i18n="btn_cancel">Annulla</button>
+          <button type="submit" class="btn btn-primary" data-i18n="admin_login_btn">Accedi come Admin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal (Admin only) -->
+  <div class="modal-backdrop" id="modalSettings" hidden role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle" data-i18n="settings_title">Impostazioni &amp; Sorgenti Dati</h2>
+        <button type="button" class="btn-close" id="btnCloseSettings" aria-label="Chiudi impostazioni">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="refreshIntervalSelect" data-i18n="settings_refresh_label">Aggiornamento automatico cambi live</label>
+          <select id="refreshIntervalSelect" class="form-control">
+            <option value="0" data-i18n="settings_ref_0">Spento (solo manuale)</option>
+            <option value="60000" data-i18n="settings_ref_60">Ogni 1 minuto (ideale con TwelveData)</option>
+            <option value="300000" data-i18n="settings_ref_300">Ogni 5 minuti (Consigliato)</option>
+            <option value="900000" data-i18n="settings_ref_900">Ogni 15 minuti</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="tdApiKeyInput"><span data-i18n="settings_td_label">API Key TwelveData</span> <span class="badge-optional" data-i18n="settings_td_opt">Opzionale — Real-time al minuto</span></label>
+          <div class="input-with-actions">
+            <input type="password" id="tdApiKeyInput" class="form-control mono" data-i18n-placeholder="settings_td_placeholder" placeholder="Incolla la tua API key TwelveData..." autocomplete="off">
+            <button type="button" class="btn btn-secondary" id="btnToggleKeyVis" title="Mostra/Nascondi chiave">
+              <i data-lucide="eye"></i>
+            </button>
+            <button type="button" class="btn btn-secondary" id="btnTestKey" data-i18n="settings_td_test">Testa</button>
+          </div>
+          <p class="form-help" data-i18n="settings_td_help">
+            Senza chiave l'app usa open.er-api.com + Frankfurter (BCE) gratuitamente. Con una chiave gratuita TwelveData la triade USD/BRL, EUR/BRL, EUR/USD si aggiorna al minuto.
+          </p>
+          <div id="settingsTestResult" class="inline-status" hidden></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="danger-zone">
+          <div>
+            <strong data-i18n="settings_danger_title">Gestione Cache &amp; Override Manuali</strong>
+            <p class="form-help" data-i18n="settings_danger_help">Ripristina i tassi in cache o elimina le modifiche mensili inserite manualmente.</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" id="btnClearCache" data-i18n="settings_clear_cache">Svuota cache API</button>
+            <button type="button" class="btn btn-danger-outline" id="btnClearManual" data-i18n="settings_clear_manual">Elimina override manuali</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="btnSaveSettings" data-i18n="settings_save">Salva impostazioni</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Month Modal (Admin only) -->
+  <div class="modal-backdrop" id="modalMonth" hidden role="dialog" aria-modal="true" aria-labelledby="monthModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="monthModalTitle" data-i18n="month_modal_add">Registra / Modifica Mese</h2>
+        <button type="button" class="btn-close" id="btnCloseMonthModal" aria-label="Chiudi finestra mese">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="monthYearMonthInput" data-i18n="month_ym_label">Mese (YYYY-MM)</label>
+            <input type="month" id="monthYearMonthInput" class="form-control mono" required>
+          </div>
+          <div class="form-group">
+            <label data-i18n="month_eurusd_label">EUR / USD (calcolato)</label>
+            <div class="computed-preview mono" id="monthEurUsdPreview">—</div>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="monthUsdBrlInput">USD / BRL</label>
+            <input type="text" inputmode="decimal" id="monthUsdBrlInput" class="form-control mono" placeholder="es. 5,8443" required>
+          </div>
+          <div class="form-group">
+            <label for="monthEurBrlInput">EUR / BRL</label>
+            <input type="text" inputmode="decimal" id="monthEurBrlInput" class="form-control mono" placeholder="es. 6,0627" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="monthNoteInput" data-i18n="month_note_label">Nota (opzionale)</label>
+          <input type="text" id="monthNoteInput" class="form-control" data-i18n-placeholder="month_note_placeholder" placeholder="es. Chiusura PTAX ufficiale fine mese">
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-between">
+        <button type="button" class="btn btn-danger-outline" id="btnDeleteMonthOverride" hidden data-i18n="month_restore">Ripristina valore originale</button>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" id="btnCancelMonthModal" data-i18n="btn_cancel">Annulla</button>
+          <button type="button" class="btn btn-primary" id="btnSaveMonthOverride" data-i18n="month_save">Salva mese</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- App Scripts -->
+  <script src="./js/historical_data.js"></script>
+  <script src="./js/i18n.js"></script>
+  <script src="./js/state.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/stats.js"></script>
+  <script src="./js/ui_calculator.js"></script>
+  <script src="./js/ui_rates.js"></script>
+  <script src="./js/ui_history.js"></script>
+  <script src="./js/ui_charts.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

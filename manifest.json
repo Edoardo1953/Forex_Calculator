@@ -1,0 +1,17 @@
+{
+  "name": "Forex_Calculator — Osservatorio Cambi & Statistiche Mensili",
+  "short_name": "Forex_Calc",
+  "description": "Calcolatore cambi multivaluta, matrice cross-rate, serie storica mensile dal 1999 e statistiche interattive per USD/BRL, EUR/BRL, EUR/USD.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F5F7F5",
+  "theme_color": "#047857",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
